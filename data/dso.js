@@ -1,0 +1,88 @@
+// Deep Sky Object catalog — nebulae, galaxies, clusters
+// Format: [name, id, type, ra_hours, dec_degrees, angSize_arcmin, description]
+// types: galaxy | emission | planetary | globular | open | supernova
+const DSO_DATA = [
+  // ── Galaxies ──────────────────────────────────────────────────
+  ['Andromeda Galaxy',        'M31',        'galaxy',    0.712,   41.27,  190,
+   'Nearest large galaxy to the Milky Way — 2.537 million light-years away. Contains roughly 1 trillion stars and is the most distant object visible to the naked eye.'],
+  ['Triangulum Galaxy',       'M33',        'galaxy',    1.565,   30.66,   73,
+   'Third-largest galaxy in the Local Group. 2.72 million light-years distant. One of the most remote objects visible (barely) without optical aid under pristine skies.'],
+  ['Whirlpool Galaxy',        'M51',        'galaxy',   13.498,   47.20,   11,
+   'Classic face-on spiral galaxy 23 million light-years away. Actively interacting with its companion NGC 5195, which is tugging on its spiral arms.'],
+  ['Sombrero Galaxy',         'M104',       'galaxy',   12.664,  -11.62,    9,
+   'Edge-on galaxy with a brilliant white core and a dark dust lane circling its equator like a sombrero brim. 31 million light-years away.'],
+  ['Pinwheel Galaxy',         'M101',       'galaxy',   14.053,   54.35,   29,
+   'Nearly perfect face-on spiral — one of the largest known spirals, twice the Milky Way\'s diameter. 21 million light-years away.'],
+  ['M87 / Virgo A',           'M87',        'galaxy',   12.514,   12.39,    7,
+   'Supergiant elliptical galaxy hosting a 6.5-billion solar-mass black hole — the first black hole ever directly photographed (2019). 53.5 million light-years away.'],
+  ['Centaurus A',             'NGC 5128',   'galaxy',   13.424,  -43.02,   21,
+   'Nearest radio galaxy to Earth. A massive elliptical split by a thick dust lane — the aftermath of devouring a spiral galaxy millions of years ago. 13.7 million light-years.'],
+  ['Large Magellanic Cloud',  'LMC',        'galaxy',    5.392,  -69.75,  650,
+   'Satellite galaxy of the Milky Way, 163,000 light-years away. Visible to the naked eye from the Southern Hemisphere as a glowing detached piece of the Milky Way.'],
+  ['Small Magellanic Cloud',  'SMC',        'galaxy',    0.869,  -72.80,  320,
+   'Companion satellite galaxy 200,000 light-years away. Visible to the naked eye from southern latitudes alongside its larger sibling.'],
+  ['Andromeda Satellite M32', 'M32',        'galaxy',    0.714,   40.87,    8,
+   'Compact elliptical galaxy, satellite of Andromeda. One of the nearest elliptical galaxies — 2.49 million light-years. Distorting M31\'s spiral arms with its gravity.'],
+  ['Black Eye Galaxy',        'M64',        'galaxy',   12.946,   21.68,    9,
+   'Named for its prominent dark dust band over the bright nucleus. Unique double-rotation system: outer stars orbit in the opposite direction to inner stars. 24M ly away.'],
+
+  // ── Emission & Diffuse Nebulae ──────────────────────────────
+  ['Orion Nebula',            'M42',        'emission',  5.590,   -5.45,   85,
+   'Brilliant stellar nursery 1,344 light-years away — one of the brightest nebulae in the night sky. The Trapezium cluster at its heart ionizes the surrounding hydrogen gas to a vivid pink-red glow.'],
+  ['Lagoon Nebula',           'M8',         'emission', 18.064,  -24.38,   90,
+   'Large emission nebula 4,000–6,000 light-years away in Sagittarius. Visible to the naked eye as a hazy patch. Features a massive hourglass structure and an embedded young star cluster.'],
+  ['Eagle Nebula',            'M16',        'emission', 18.314,  -13.79,   35,
+   'Home of the iconic "Pillars of Creation" — towering columns of cool hydrogen gas where new stars are being born. 7,000 light-years away.'],
+  ['Omega Nebula',            'M17',        'emission', 18.347,  -16.18,   46,
+   'Also called the Swan or Horseshoe Nebula. One of the most active star-forming regions in the Milky Way — a massive H-II region 5,000–6,000 light-years away.'],
+  ['Trifid Nebula',           'M20',        'emission', 18.044,  -23.03,   28,
+   'Divided into three glowing lobes by dark dust lanes. Combines emission (red), reflection (blue), and dark nebula in one view. 5,200 light-years away.'],
+  ['North America Nebula',    'NGC 7000',   'emission', 20.981,   44.33,  120,
+   'Enormous emission nebula named for its resemblance to North America. 2,590 light-years away in Cygnus. Best seen in narrowband or long-exposure photography.'],
+  ['Carina Nebula',           'NGC 3372',   'emission', 10.750,  -59.87,  300,
+   'One of the largest and brightest nebulae in the sky — four times the size of the Orion Nebula. Contains Eta Carinae, one of the most massive and luminous stars known. 7,500 ly.'],
+  ['Rho Ophiuchi Cloud',      'Rho Oph',    'emission', 16.480,  -23.60,  300,
+   'One of the closest star-forming regions to Earth, ~460 light-years away. A stunning mix of red emission nebula, blue reflection nebula, and dark absorbing dust clouds.'],
+  ['Eta Carinae Nebula',      'Eta Car',    'emission', 10.730,  -59.68,   20,
+   'Eta Carinae itself is a hypernova candidate — a stellar monster 100× the Sun\'s mass that could explode any time. The surrounding nebula glows from its immense radiation. 7,500 ly.'],
+  ['Running Chicken Nebula',  'IC 2944',    'emission', 11.620,  -63.40,   75,
+   'Large emission nebula in Centaurus containing "Thackeray\'s Globules" — dark blobs of gas collapsing into new stars. 6,500 light-years away.'],
+  ['Westerhout 5',            'Soul Neb',   'emission',  2.860,   60.40,  150,
+   'The Soul Nebula — companion to the Heart Nebula. Active star-forming region 6,500 ly away in Cassiopeia. Dense pillars inside hide proto-stellar objects.'],
+
+  // ── Planetary Nebulae ─────────────────────────────────────
+  ['Ring Nebula',             'M57',        'planetary',18.893,   33.03,    1.4,
+   'The classic planetary nebula — a dying sun-like star expelled its outer layers 6,000–8,000 years ago. The hot white-dwarf remnant at the center ionizes the expanding shell. 2,283 light-years.'],
+  ['Dumbbell Nebula',         'M27',        'planetary',19.994,   22.72,    8,
+   'The first planetary nebula ever discovered (Messier, 1764). Its apple-core shape spans nearly 2 light-years of ejected stellar material. 1,360 light-years away in Vulpecula.'],
+  ['Helix Nebula',            'NGC 7293',   'planetary',22.494,  -20.84,   25,
+   'The nearest bright planetary nebula — just 655 light-years away. Called the "Eye of God." Spanning ~2.87 light-years, it is actually the largest planetary nebula by apparent size.'],
+  ['Blinking Planetary',      'NGC 6826',   'planetary',19.748,   50.52,    1.6,
+   '"Blinks" when you look directly at it vs. averted vision, as your eye shifts between the bright central star and the faint nebula. 2,200 light-years away in Cygnus.'],
+
+  // ── Globular Clusters ─────────────────────────────────────
+  ['Hercules Cluster',        'M13',        'globular', 16.695,   36.46,   20,
+   'The Great Globular Cluster in Hercules — finest in the northern sky. A gravitationally bound sphere of ~300,000 ancient stars packed into 145 light-years. 22,200 ly away.'],
+  ['Omega Centauri',          'NGC 5139',   'globular', 13.447,  -47.48,   36,
+   'The Milky Way\'s largest globular cluster, possibly the stripped core of a dwarf galaxy. Visible to the naked eye. Contains ~10 million stars in a 150 ly sphere. 17,090 light-years.'],
+  ['47 Tucanae',              'NGC 104',    'globular',  0.402,  -72.08,   30,
+   'Second brightest globular cluster. 13,000 light-years away in front of the Small Magellanic Cloud. Rich in millisecond pulsars. One of the densest clusters known.'],
+  ['M22 Sagittarius',         'M22',        'globular', 18.607,  -23.90,   24,
+   'One of the nearest globular clusters — 10,600 light-years away. Slightly oval in shape. Visible to the naked eye in Sagittarius, outshone only by Omega Centauri and 47 Tuc.'],
+
+  // ── Open Clusters ─────────────────────────────────────────
+  ['Pleiades',                'M45',        'open',      3.783,   24.12,  110,
+   'The Seven Sisters. Open cluster ~440 light-years away containing over 1,000 stars. Six or seven are visible to the naked eye. Surrounded by faint blue reflection nebulosity.'],
+  ['Beehive Cluster',         'M44',        'open',      8.667,   19.62,   95,
+   'Praesepe — one of the nearest open clusters, ~577 light-years away. Contains ~1,000 stars visible as a faint cloud to the naked eye, rich through binoculars.'],
+  ['Double Cluster',          'NGC 869/884','open',      2.350,   57.14,   30,
+   'Two adjacent open clusters in Perseus ~7,500 light-years away. One of the finest sights through binoculars — two rich star clouds side by side in a rich Milky Way field.'],
+  ['Jewel Box',               'NGC 4755',   'open',     12.350,  -60.20,   10,
+   'Kappa Crucis Cluster. A compact, colorful open cluster with vivid blue-white stars and a contrasting red supergiant in the center. ~6,400 light-years away near the Southern Cross.'],
+
+  // ── Supernova Remnants ────────────────────────────────────
+  ['Crab Nebula',             'M1',         'supernova', 5.576,   22.02,    7,
+   'Remnant of a supernova explosion witnessed by Chinese astronomers in 1054 AD. Contains a pulsar spinning 30 times per second — a rapidly rotating neutron star with 1.5× the Sun\'s mass.'],
+  ['Vela Supernova Remnant',  'Vela SNR',   'supernova', 8.560,  -45.80,  255,
+   'Remnant of a supernova ~11,000–12,300 years ago, 800–1,000 light-years away. Contains the Vela Pulsar. One of the brightest sources of gamma rays in the sky.'],
+];

@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StarView — Real-Time Night Sky</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Loading / ZIP Entry Screen -->
+  <div id="loading-screen">
+    <div class="stars-bg"></div>
+    <div class="loading-content">
+      <div class="loading-logo">✦ StarView</div>
+      <p class="loading-tagline">Your real-time window to the universe</p>
+      <div class="zip-form">
+        <input type="text" id="zip-input" placeholder="Enter ZIP Code" maxlength="5" inputmode="numeric" pattern="[0-9]{5}" autocomplete="off">
+        <button id="zip-submit">Explore Sky →</button>
+      </div>
+      <div id="zip-error" class="zip-error"></div>
+      <div id="zip-loading" class="zip-loading hidden">Locating your sky...</div>
+    </div>
+  </div>
+
+  <!-- Main App -->
+  <div id="app" class="hidden">
+
+    <!-- Sky Canvas fills entire viewport -->
+    <canvas id="sky-canvas"></canvas>
+
+    <!-- Atmosphere horizon overlay -->
+    <div id="horizon-glow"></div>
+
+    <!-- Ground mask -->
+    <div id="ground-mask"></div>
+
+    <!-- Cardinal direction labels -->
+    <div class="cardinal" id="dir-n">N</div>
+    <div class="cardinal" id="dir-s">S</div>
+    <div class="cardinal" id="dir-e">E</div>
+    <div class="cardinal" id="dir-w">W</div>
+
+    <!-- Top Bar -->
+    <div id="top-bar">
+      <div class="top-logo">✦ StarView</div>
+      <div class="top-center">
+        <label class="toggle-pill">
+          <input type="checkbox" id="toggle-constellations" checked>
+          <span>Constellations</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="toggle-labels" checked>
+          <span>Labels</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="toggle-iss" checked>
+          <span>ISS</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="toggle-grid">
+          <span>Grid</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="toggle-paths">
+          <span>Paths</span>
+        </label>
+        <label class="toggle-pill">
+          <input type="checkbox" id="toggle-dso" checked>
+          <span>Deep Sky</span>
+        </label>
+      </div>
+      <div class="top-right">
+        <div id="live-clock" class="live-clock">--:--:--</div>
+        <button id="change-location" class="btn-loc" title="Change location">⌖ Change</button>
+      </div>
+    </div>
+
+    <!-- Left Sidebar -->
+    <div id="left-sidebar" class="sidebar">
+      <button class="sidebar-toggle" id="left-toggle" title="Toggle sidebar">◀</button>
+      <div class="sidebar-inner">
+
+        <section class="sb-section">
+          <h3 class="sb-title">Observer</h3>
+          <div class="info-grid">
+            <span class="ig-label">Location</span><span id="obs-location" class="ig-value">—</span>
+            <span class="ig-label">Lat / Lon</span><span id="obs-latlon" class="ig-value">—</span>
+            <span class="ig-label">Local Time</span><span id="obs-local" class="ig-value">—</span>
+            <span class="ig-label">UTC</span><span id="obs-utc" class="ig-value">—</span>
+          </div>
+        </section>
+
+        <section class="sb-section">
+          <h3 class="sb-title">Moon</h3>
+          <div class="moon-widget">
+            <div class="moon-phase-display">
+              <div id="moon-phase-icon" class="moon-icon">🌑</div>
+              <div class="moon-phase-text">
+                <div id="moon-phase-name" class="moon-phase-name">—</div>
+                <div id="moon-illum" class="moon-illum">—</div>
+              </div>
+            </div>
+            <div class="info-grid">
+              <span class="ig-label">Rise</span><span id="moon-rise" class="ig-value">—</span>
+              <span class="ig-label">Transit</span><span id="moon-transit" class="ig-value">—</span>
+              <span class="ig-label">Set</span><span id="moon-set" class="ig-value">—</span>
+              <span class="ig-label">Next Full</span><span id="next-full" class="ig-value">—</span>
+              <span class="ig-label">Next New</span><span id="next-new" class="ig-value">—</span>
+            </div>
+          </div>
+        </section>
+
+        <section class="sb-section">
+          <h3 class="sb-title">Planets Tonight</h3>
+          <div id="planet-visibility" class="planet-list"></div>
+        </section>
+
+        <section class="sb-section">
+          <h3 class="sb-title">Satellites — Live</h3>
+          <div class="sb-sat-label">🛸 ISS</div>
+          <div class="info-grid">
+            <span class="ig-label">Status</span>  <span id="iss-status-text"     class="ig-value iss-live">Locating...</span>
+            <span class="ig-label">Over</span>    <span id="iss-location-text"   class="ig-value iss-location">—</span>
+            <span class="ig-label">Altitude</span><span id="iss-alt-text"        class="ig-value">—</span>
+            <span class="ig-label">Azimuth</span> <span id="iss-az-text"         class="ig-value">—</span>
+            <span class="ig-label">Height</span>  <span id="iss-height-text"     class="ig-value">—</span>
+            <span class="ig-label">Speed</span>   <span id="iss-speed-text"      class="ig-value">—</span>
+            <span class="ig-label">Side</span>    <span id="iss-visibility-text" class="ig-value">—</span>
+          </div>
+          <div class="sb-sat-label" style="margin-top:10px;">🔭 Hubble Space Telescope</div>
+          <div class="info-grid">
+            <span class="ig-label">Status</span>  <span id="hubble-status-text"  class="ig-value" style="color:#b09eff;">Locating...</span>
+            <span class="ig-label">Altitude</span><span id="hubble-alt-text"     class="ig-value">—</span>
+            <span class="ig-label">Azimuth</span> <span id="hubble-az-text"      class="ig-value">—</span>
+            <span class="ig-label">Height</span>  <span id="hubble-height-text"  class="ig-value">—</span>
+          </div>
+        </section>
+
+      </div>
+    </div>
+
+    <!-- Right Sidebar (object details) -->
+    <div id="right-sidebar" class="sidebar sidebar-right">
+      <button class="sidebar-toggle right-btn" id="right-toggle" title="Toggle sidebar">▶</button>
+      <div class="sidebar-inner">
+        <div id="obj-no-selection">
+          <div class="no-sel-icon">✦</div>
+          <p>Click any object<br>in the sky to see details</p>
+        </div>
+        <div id="obj-detail" class="hidden">
+          <div class="obj-header">
+            <div id="obj-symbol" class="obj-symbol">★</div>
+            <div>
+              <div id="obj-name" class="obj-name">—</div>
+              <div id="obj-type" class="obj-type-tag">—</div>
+            </div>
+          </div>
+          <div class="info-grid">
+            <span class="ig-label">Altitude</span><span id="obj-alt" class="ig-value">—</span>
+            <span class="ig-label">Azimuth</span><span id="obj-az" class="ig-value">—</span>
+            <span class="ig-label">Magnitude</span><span id="obj-mag" class="ig-value">—</span>
+            <span class="ig-label">Distance</span><span id="obj-dist" class="ig-value">—</span>
+            <span class="ig-label">Rise</span><span id="obj-rise" class="ig-value">—</span>
+            <span class="ig-label">Transit</span><span id="obj-transit" class="ig-value">—</span>
+            <span class="ig-label">Set</span><span id="obj-set" class="ig-value">—</span>
+          </div>
+          <div id="obj-extra-info" class="obj-extra"></div>
+          <div id="obj-description" class="obj-desc"></div>
+          <div id="obj-nasa-img-box" class="obj-nasa-img-box" style="display:none"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls hint -->
+    <div id="controls-hint" class="controls-hint">
+      Drag to look around &nbsp;·&nbsp; Scroll / Pinch to zoom &nbsp;·&nbsp; Click objects for details
+    </div>
+
+  </div><!-- /app -->
+
+  <!-- CDN Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/satellite.js@4.1.3/dist/satellite.min.js"></script>
+
+  <!-- astronomy-engine is a CommonJS module; shim exports so it runs in a plain <script> tag -->
+  <script>var exports = {};</script>
+  <script src="https://cdn.jsdelivr.net/npm/astronomy-engine@2.1.19/astronomy.js"></script>
+  <script>window.Astronomy = exports;</script>
+
+  <!-- Data files -->
+  <script src="data/stars.js"></script>
+  <script src="data/constellations.js"></script>
+  <script src="data/dso.js"></script>
+
+  <!-- App modules -->
+  <script src="js/astro.js"></script>
+  <script src="js/sky.js"></script>
+  <script src="js/constellations.js"></script>
+  <script src="js/iss.js"></script>
+  <script src="js/dso.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+
+</body>
+</html>
