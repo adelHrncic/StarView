@@ -62,15 +62,23 @@ const UI = {
         Sky.focusOnObject('Moon');
       });
     }
-    // ISS section — click to track
-    const issSect = document.querySelector('#iss-status-text')?.closest('.sb-section');
-    if (issSect) {
-      issSect.style.cursor = 'pointer';
-      issSect.title = 'Click to track the ISS / Hubble';
-      issSect.addEventListener('click', () => {
-        Sky.focusOnObject('ISS');
+
+    // Helper: wire up a satellite name label to pan + open detail panel
+    const _wireSatLabel = (labelId, skyName, getSpr) => {
+      const el = document.getElementById(labelId);
+      if (!el) return;
+      el.style.cursor = 'pointer';
+      el.addEventListener('click', () => {
+        if (typeof ISS === 'undefined') return;
+        const spr = getSpr();
+        if (spr) Sky.focusOnObject(skyName);          // always pan, even below horizon
+        if (spr && Sky.onObjectClick) Sky.onObjectClick(spr.userData);
       });
-    }
+    };
+
+    _wireSatLabel('iss-sat-label',    'ISS',    () => ISS.sprite);
+    _wireSatLabel('hubble-sat-label', 'Hubble', () => ISS.hubbleSprite);
+    _wireSatLabel('jwst-sat-label',   'JWST',   () => ISS.jwstSprite);
   },
 
   _initChangeLocation() {
@@ -224,6 +232,7 @@ const UI = {
       Neptune: 'Farthest planet. Winds top 2,100 km/h — fastest in the solar system. Takes 165 years to orbit the Sun.',
       ISS:     'International Space Station. Orbits ~408 km above Earth at 27,600 km/h. Continuously inhabited since November 2000.',
       Hubble:  'Hubble Space Telescope. Orbits 540 km above Earth. Has captured imagery of objects 13.4 billion light-years away since 1990.',
+      JWST:    'James Webb Space Telescope. Orbits the Sun–Earth L2 point 1.5 million km from Earth. Launched Christmas Day 2021. Observes in infrared — its golden 6.5 m mirror has captured galaxies 13.6 billion light-years away, just 100 million years after the Big Bang.',
     };
 
     const set  = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val ?? '—'; };
@@ -301,25 +310,32 @@ const UI = {
       }
 
     } else if (data.type === 'iss' || data.type === 'satellite') {
-      // ── ISS / Hubble ─────────────────────────────────────────
+      // ── ISS / Hubble / JWST ───────────────────────────────────
       const name = data.name || 'ISS';
-      document.getElementById('obj-symbol').textContent = name === 'Hubble' ? '🔭' : '🛸';
-      document.getElementById('obj-symbol').style.color = '';
+      const isJWST   = name === 'JWST';
+      const isHubble = name === 'Hubble';
+      document.getElementById('obj-symbol').textContent = isJWST ? '🌌' : isHubble ? '🔭' : '🛸';
+      document.getElementById('obj-symbol').style.color = isJWST ? '#ffd040' : '';
       set('obj-name', name);
-      document.getElementById('obj-type').textContent = name === 'Hubble' ? 'Space Telescope' : 'Space Station';
+      document.getElementById('obj-type').textContent =
+        isJWST ? 'Space Telescope (L2 Orbit)' : isHubble ? 'Space Telescope' : 'Space Station';
       set('obj-alt',  data.alt  != null ? data.alt.toFixed(2) + '°' : '—');
       set('obj-az',   data.az   != null ? data.az.toFixed(2)  + '°' : '—');
-      set('obj-mag',  name === 'Hubble' ? '~+1 to +3 (telescope)' : '−3 to −6 (brightest satellite)');
-      set('obj-dist', data.dist ? data.dist.toFixed(0) + ' km from you' : '—');
+      set('obj-mag',  isJWST ? 'Invisible (infrared only)' : isHubble ? '~+1 to +3' : '−3 to −6 (brightest satellite)');
+      set('obj-dist', isJWST ? '~1,500,000 km (L2)' : data.dist ? data.dist.toFixed(0) + ' km from you' : '—');
       set('obj-rise', '—'); set('obj-transit', '—'); set('obj-set', '—');
       const issLoc = (typeof ISS !== 'undefined') ? ISS.lastLocation : '—';
       document.getElementById('obj-extra-info').innerHTML =
         (name === 'ISS' ? `<span>Currently over: ${issLoc}</span><br>` : '') +
-        `Orbital altitude: ~${name === 'Hubble' ? '540' : '408'} km &nbsp;·&nbsp; Speed: ~27,600 km/h<br>` +
-        `Orbit period: ${name === 'Hubble' ? '95' : '92'} min`;
+        `Orbital altitude: ~${isJWST ? '1,500,000' : isHubble ? '540' : '408'} km` +
+        (isJWST ? ' (Sun–Earth L2)<br>Launch: 25 Dec 2021 · Mirror: 6.5 m (18 segments)' :
+                  ` &nbsp;·&nbsp; Speed: ~27,600 km/h<br>Orbit period: ${isHubble ? '95' : '92'} min`);
       document.getElementById('obj-description').textContent = PLANET_DESCS[name] || PLANET_DESCS['ISS'];
 
-      DSO.fetchNASAImageByName(name === 'Hubble' ? 'Hubble Space Telescope' : 'International Space Station').then(url => {
+      const nasaQuery = isJWST ? 'James Webb Space Telescope JWST galaxy' :
+                        isHubble ? 'Hubble Space Telescope' :
+                        'International Space Station';
+      DSO.fetchNASAImageByName(nasaQuery).then(url => {
         if (url) this._showNASAImage(url, name);
       });
 

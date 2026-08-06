@@ -1,10 +1,13 @@
 // Constellation line and label rendering
 // Reads from window.CONSTELLATION_DATA, uses Sky.scene and Astro
 
+const CONSTELLATION_BASE_OPACITY = 0.45;
+
 const Constellations = {
   groups: [],       // { name, lineObj, labelEl }
   visible: true,
   labelsVisible: true,
+  _dayFactor: 0,
 
   build(date) {
     // Remove any existing
@@ -15,7 +18,7 @@ const Constellations = {
     this.groups = [];
 
     const mat = new THREE.LineBasicMaterial({
-      color: 0x2255aa, transparent: true, opacity: 0.45,
+      color: 0x2255aa, transparent: true, opacity: CONSTELLATION_BASE_OPACITY * (1 - this._dayFactor),
       blending: THREE.AdditiveBlending, depthWrite: false
     });
 
@@ -96,6 +99,13 @@ const Constellations = {
       g.labelEl.style.display = 'block';
       g.labelEl.style.left = x + 'px';
       g.labelEl.style.top  = y + 'px';
+    });
+  },
+
+  setDayFactor(f) {
+    this._dayFactor = f;
+    this.groups.forEach(g => {
+      g.lineObj.material.opacity = CONSTELLATION_BASE_OPACITY * (1 - f);
     });
   },
 

@@ -143,6 +143,9 @@
     DSO.init(appEl);
     DSO.update(now);
 
+    // Day/night atmosphere (depends on Sun altitude + DSO/constellations existing)
+    Sky.updateAtmosphere(now);
+
     // Populate left sidebar
     UI.updateMoonInfo(now);
     UI.updatePlanetList(now);
@@ -185,6 +188,7 @@
       Sky.updatePlanets(now);
       Sky.updateMoon(now);
       Sky.updateSun(now);
+      Sky.updateAtmosphere(now);
       lastPlanetUpdate = ts;
     }
 
@@ -206,6 +210,7 @@
     Constellations.updateLabels();
     ISS.updateLabel();
     ISS.updateHubbleLabel();
+    ISS.updateJWSTLabel();
     DSO.updateLabels();
     UI.updateCardinalLabels();
 

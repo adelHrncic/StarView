@@ -25,6 +25,11 @@ const DSO = {
   sprites: [],
   labels:  [],
   appDiv:  null,
+  _dayFactor: 0,
+
+  // api.nasa.gov key — used for APOD and other api.nasa.gov endpoints.
+  // images-api.nasa.gov (DSO/planet image searches) does NOT use or accept this key.
+  NASA_API_KEY: 'djOLciu4FEmoQIc07Xi4VHzZLSDS57fygfJ7YJe4',
 
   // Visual config per type
   TYPE_CFG: {
@@ -72,6 +77,8 @@ const DSO = {
   init(appDiv) {
     this.appDiv = appDiv;
     this._buildSprites();
+    // Load real telescope images asynchronously — replaces procedural textures as they arrive
+    setTimeout(() => this._loadRealImages(), 1500);
   },
 
   // ── Canvas texture per DSO type ───────────────────────────────
@@ -230,10 +237,11 @@ const DSO = {
       });
       const spr = new THREE.Sprite(mat);
 
-      // Scale: degrees → scene units (SKY_RADIUS=490, 1°=8.55 units).
-      // Multiply by 1.6 so features are easily visible; clamp sensibly.
-      const deg = angSizeMins / 60;
-      const W   = Math.max(9, Math.min(60, deg * 8.55 * 1.6));
+      // Scale: degrees → scene units (SKY_RADIUS=490, 1°≈8.55 units).
+      // Large naked-eye objects (LMC, SMC, M31, big nebulae) get a higher cap.
+      const deg    = angSizeMins / 60;
+      const maxW   = (type === 'galaxy' || angSizeMins >= 200) ? 210 : 90;
+      const W      = Math.max(9, Math.min(maxW, deg * 8.55 * 2.0));
       spr.scale.set(
         W,
         type === 'galaxy' ? W * 0.48 : W,
@@ -241,7 +249,8 @@ const DSO = {
       );
       spr.userData = {
         type: 'dso', dsoType: type, name, id, ra_h, dec_d, desc,
-        angSizeMins, typeLabel: this.TYPE_LABELS[type] || type
+        angSizeMins, typeLabel: this.TYPE_LABELS[type] || type,
+        baseOp: cfg.baseOp
       };
       spr.visible = false;
       Sky.scene.add(spr);
@@ -253,6 +262,108 @@ const DSO = {
 
       this.sprites.push(spr);
       this.labels.push(lbl);
+    });
+  },
+
+  // ── Real telescope image loading ──────────────────────────────
+  // Fetches NASA Images API thumbnails for key DSOs and swaps the
+  // procedural sprite texture for the real photo. Black backgrounds
+  // become transparent under AdditiveBlending, so the photo blends
+  // naturally with the surrounding star field.
+  async _loadRealImages() {
+    const targets = [
+      { id: 'M42',      q: 'Orion Nebula M42 Hubble' },
+      { id: 'M31',      q: 'Andromeda Galaxy M31' },
+      { id: 'M45',      q: 'Pleiades star cluster blue nebulosity' },
+      { id: 'M8',       q: 'Lagoon Nebula M8' },
+      { id: 'M16',      q: 'Eagle Nebula Pillars of Creation Hubble' },
+      { id: 'M17',      q: 'Omega Swan Nebula M17' },
+      { id: 'M1',       q: 'Crab Nebula M1 Hubble' },
+      { id: 'M57',      q: 'Ring Nebula M57 Hubble' },
+      { id: 'M27',      q: 'Dumbbell Nebula M27' },
+      { id: 'M13',      q: 'Hercules Globular Cluster M13' },
+      { id: 'M51',      q: 'Whirlpool Galaxy M51 Hubble' },
+      { id: 'M104',     q: 'Sombrero Galaxy M104 Hubble' },
+      { id: 'NGC 3372', q: 'Carina Nebula Eta Carinae' },
+      { id: 'NGC 7293', q: 'Helix Nebula Eye of God' },
+      { id: 'NGC 7000', q: 'North America Nebula NGC 7000' },
+      { id: 'Rho Oph',  q: 'Rho Ophiuchi colorful nebula cloud' },
+      { id: 'Eta Car',  q: 'Eta Carinae Nebula Hubble' },
+      { id: 'LMC',      q: 'Large Magellanic Cloud galaxy' },
+      { id: 'M33',      q: 'Triangulum Galaxy M33' },
+      { id: 'NGC 5128', q: 'Centaurus A galaxy' },
+      { id: 'M20',      q: 'Trifid Nebula M20' },
+      { id: 'M101',        q: 'Pinwheel Galaxy M101 Hubble' },
+      { id: 'M87',         q: 'M87 galaxy Virgo jet Hubble' },
+      { id: 'SMC',         q: 'Small Magellanic Cloud galaxy' },
+      { id: 'M32',         q: 'M32 dwarf elliptical Andromeda companion' },
+      { id: 'M64',         q: 'Black Eye Galaxy M64' },
+      { id: 'IC 2944',     q: 'Running Chicken Nebula IC 2944' },
+      { id: 'Soul Neb',    q: 'Soul Nebula Westerhout 5 emission' },
+      { id: 'NGC 6826',    q: 'Blinking Planetary Nebula NGC 6826' },
+      { id: 'NGC 5139',    q: 'Omega Centauri globular cluster' },
+      { id: 'NGC 104',     q: '47 Tucanae globular cluster NGC 104' },
+      { id: 'M22',         q: 'M22 globular cluster Sagittarius' },
+      { id: 'M44',         q: 'Beehive Cluster M44 Praesepe' },
+      { id: 'NGC 869/884', q: 'Double Cluster Perseus NGC 869 NGC 884' },
+      { id: 'NGC 4755',    q: 'Jewel Box Cluster NGC 4755 Kappa Crucis' },
+      { id: 'Vela SNR',    q: 'Vela Supernova Remnant' },
+    ];
+
+    for (const { id, q } of targets) {
+      const spr = this.sprites.find(s => s.userData.id === id);
+      if (!spr) continue;
+      try {
+        const url = `https://images-api.nasa.gov/search?q=${encodeURIComponent(q)}&media_type=image`;
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const data = await res.json();
+        const items = data.collection?.items;
+        if (!items?.length) continue;
+        const thumb = items[0].links?.find(l => l.rel === 'preview')?.href
+                   || items[0].links?.[0]?.href;
+        if (!thumb) continue;
+        await this._applyRealTexture(spr, thumb);
+        // Small delay to avoid hammering the API
+        await new Promise(r => setTimeout(r, 300));
+      } catch (_) { /* silent */ }
+    }
+  },
+
+  async _applyRealTexture(spr, imgUrl) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        const sz  = 256;
+        const cv  = document.createElement('canvas');
+        cv.width  = cv.height = sz;
+        const ctx = cv.getContext('2d');
+        // Black fill — becomes transparent under AdditiveBlending
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0, 0, sz, sz);
+        // Scale image to fit inside canvas
+        const scale = Math.min(sz / img.width, sz / img.height) * 0.95;
+        const dw = img.width * scale, dh = img.height * scale;
+        ctx.drawImage(img, (sz - dw) / 2, (sz - dh) / 2, dw, dh);
+        // Radial vignette — darken corners so they blend seamlessly with space
+        const vig = ctx.createRadialGradient(sz/2, sz/2, sz * 0.32, sz/2, sz/2, sz * 0.62);
+        vig.addColorStop(0, 'rgba(0,0,0,0)');
+        vig.addColorStop(1, 'rgba(0,0,0,0.88)');
+        ctx.fillStyle = vig;
+        ctx.fillRect(0, 0, sz, sz);
+
+        if (spr.material.map) spr.material.map.dispose();
+        spr.material.map      = new THREE.CanvasTexture(cv);
+        spr.material.blending = THREE.AdditiveBlending;
+        spr.userData.baseOp    = spr.userData.dsoType === 'galaxy' ? 0.95 : 1.0;
+        spr.material.opacity  = spr.userData.baseOp * (1 - this._dayFactor);
+        spr.material.map.needsUpdate = true;
+        spr.material.needsUpdate     = true;
+        resolve();
+      };
+      img.onerror = () => resolve();
+      img.src = imgUrl;
     });
   },
 
@@ -278,6 +389,13 @@ const DSO = {
       lbl.style.display = 'block';
       lbl.style.left = x + 'px';
       lbl.style.top  = y + 'px';
+    });
+  },
+
+  setDayFactor(f) {
+    this._dayFactor = f;
+    this.sprites.forEach(spr => {
+      spr.material.opacity = (spr.userData.baseOp ?? 1) * (1 - f);
     });
   },
 
@@ -310,6 +428,26 @@ const DSO = {
         nasaDesc: meta.description?.slice(0, 220) || null,
       };
     } catch (e) { return null; }
+  },
+
+  // Fetch today's Astronomy Picture of the Day via api.nasa.gov
+  async fetchAPOD(date) {
+    try {
+      const d = date ? `&date=${date}` : '';
+      const res = await fetch(
+        `https://api.nasa.gov/planetary/apod?api_key=${this.NASA_API_KEY}${d}`
+      );
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data.media_type !== 'image') return null;
+      return {
+        url:  data.url,
+        hdurl: data.hdurl || data.url,
+        title: data.title,
+        explanation: data.explanation,
+        date: data.date,
+      };
+    } catch (_) { return null; }
   },
 
   // Fetch for any named object (planets, moon, etc.)

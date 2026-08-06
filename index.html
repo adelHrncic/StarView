@@ -118,7 +118,7 @@
 
         <section class="sb-section">
           <h3 class="sb-title">Satellites — Live</h3>
-          <div class="sb-sat-label">🛸 ISS</div>
+          <div class="sb-sat-label" id="iss-sat-label">🛸 ISS</div>
           <div class="info-grid">
             <span class="ig-label">Status</span>  <span id="iss-status-text"     class="ig-value iss-live">Locating...</span>
             <span class="ig-label">Over</span>    <span id="iss-location-text"   class="ig-value iss-location">—</span>
@@ -128,12 +128,19 @@
             <span class="ig-label">Speed</span>   <span id="iss-speed-text"      class="ig-value">—</span>
             <span class="ig-label">Side</span>    <span id="iss-visibility-text" class="ig-value">—</span>
           </div>
-          <div class="sb-sat-label" style="margin-top:10px;">🔭 Hubble Space Telescope</div>
+          <div class="sb-sat-label" id="hubble-sat-label" style="margin-top:10px;">🔭 Hubble Space Telescope</div>
           <div class="info-grid">
             <span class="ig-label">Status</span>  <span id="hubble-status-text"  class="ig-value" style="color:#b09eff;">Locating...</span>
             <span class="ig-label">Altitude</span><span id="hubble-alt-text"     class="ig-value">—</span>
             <span class="ig-label">Azimuth</span> <span id="hubble-az-text"      class="ig-value">—</span>
             <span class="ig-label">Height</span>  <span id="hubble-height-text"  class="ig-value">—</span>
+          </div>
+          <div class="sb-sat-label" id="jwst-sat-label" style="margin-top:10px;">🌌 James Webb Space Telescope</div>
+          <div class="info-grid">
+            <span class="ig-label">Status</span>  <span id="jwst-status-text"    class="ig-value" style="color:#ffd040;">Locating...</span>
+            <span class="ig-label">Altitude</span><span id="jwst-alt-text"       class="ig-value">—</span>
+            <span class="ig-label">Azimuth</span> <span id="jwst-az-text"        class="ig-value">—</span>
+            <span class="ig-label">Distance</span><span id="jwst-dist-text"      class="ig-value">~1,500,000 km</span>
           </div>
         </section>
 

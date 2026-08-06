@@ -9,7 +9,7 @@ const ISS = {
   lastAlt: null, lastAz: null, lastHeightKm: null,
   lastLocation: '—',
   lastLat: null, lastLon: null,
-  pollInterval: null, hubblePollInterval: null,
+  pollInterval: null, hubblePollInterval: null, jwstUpdateInterval: null,
   lastGeocode: 0,
   obsLat: 0, obsLon: 0,
 
@@ -18,37 +18,35 @@ const ISS = {
   hubbleLastAlt: null, hubbleLastAz: null,
   hubbleSatrec: null, hubbleTLEAge: 0,
 
+  // James Webb Space Telescope (L2 orbit)
+  jwstSprite: null, jwstLabel: null,
+  jwstLastAlt: null, jwstLastAz: null,
+
   init(lat, lon) {
     this.obsLat = lat;
     this.obsLon = lon;
     this._buildSprite();
     this._buildTrail();
     this._buildHubbleSprite();
+    this._buildJWSTSprite();
     this.startPolling();
   },
 
   _buildSprite() {
     const c = document.createElement('canvas');
-    c.width = c.height = 56;
+    c.width = c.height = 32;
     const ctx = c.getContext('2d');
-    // Sharp bright center
-    const g = ctx.createRadialGradient(28,28,0,28,28,28);
-    g.addColorStop(0,    'rgba(100,255,140,1)');
-    g.addColorStop(0.25, 'rgba(60,220,100,.85)');
-    g.addColorStop(0.6,  'rgba(30,160,70,.4)');
-    g.addColorStop(1,    'rgba(0,80,30,0)');
-    ctx.fillStyle = g; ctx.fillRect(0,0,56,56);
-    // Cross indicator
-    ctx.strokeStyle = 'rgba(80,255,120,.6)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(28,16); ctx.lineTo(28,40); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(16,28); ctx.lineTo(40,28); ctx.stroke();
+    ctx.clearRect(0, 0, 32, 32);
+    ctx.strokeStyle = 'rgba(80,255,120,0.85)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(8,16);  ctx.lineTo(24,16); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(16,8);  ctx.lineTo(16,24); ctx.stroke();
 
     this.sprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map: new THREE.CanvasTexture(c),
       transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
     }));
-    this.sprite.scale.set(16, 16, 1);
+    this.sprite.scale.set(10, 10, 1);
     this.sprite.userData = { type:'iss', name:'ISS' };
     this.sprite.visible  = false;
     Sky.scene.add(this.sprite);
@@ -72,14 +70,18 @@ const ISS = {
   startPolling() {
     this._fetch();
     this.pollInterval = setInterval(() => this._fetch(), 5000);
-    // Hubble: load TLE from Celestrak once, then propagate locally every 10s
+    // Hubble: load TLE once, then propagate locally every 10s
     this._loadHubbleTLE();
     this.hubblePollInterval = setInterval(() => this._propagateHubble(), 10000);
+    // JWST: compute from Sun position (very slow mover — update every minute)
+    this._updateJWST(new Date());
+    this.jwstUpdateInterval = setInterval(() => this._updateJWST(new Date()), 60000);
   },
 
   stopPolling() {
     clearInterval(this.pollInterval);
     clearInterval(this.hubblePollInterval);
+    clearInterval(this.jwstUpdateInterval);
   },
 
   async _fetch() {
@@ -110,8 +112,8 @@ const ISS = {
     this.sprite.userData.dist = dist;
 
     const v = Astro.altAzToVec3(alt, az, 470);
+    this.sprite.position.copy(v);  // always current so panning below horizon works
     if (alt > -2) {
-      this.sprite.position.copy(v);
       this.sprite.visible = this.visible;
       this.trail.push(v.clone());
       if (this.trail.length > 14) this.trail.shift();
@@ -208,33 +210,31 @@ const ISS = {
 
   setVisible(v) {
     this.visible = v;
-    this.sprite.visible  = v && (this.lastAlt !== null && this.lastAlt > -2);
+    this.sprite.visible    = v && (this.lastAlt !== null && this.lastAlt > -2);
     this.trailLine.visible = v && this.trail.length >= 2;
-    if (!v) this.label.style.display = 'none';
+    if (!v) { this.label.style.display = 'none'; }
+    if (this.hubbleSprite) this.hubbleSprite.visible = v && (this.hubbleLastAlt !== null && this.hubbleLastAlt > -2);
+    if (!v && this.hubbleLabel) this.hubbleLabel.style.display = 'none';
+    if (this.jwstSprite) this.jwstSprite.visible = v && (this.jwstLastAlt !== null && this.jwstLastAlt > -2);
+    if (!v && this.jwstLabel) this.jwstLabel.style.display = 'none';
   },
 
   // ── Hubble Space Telescope ─────────────────────────────────────
   _buildHubbleSprite() {
     const c = document.createElement('canvas');
-    c.width = c.height = 48;
+    c.width = c.height = 32;
     const ctx = c.getContext('2d');
-    const g = ctx.createRadialGradient(24,24,0, 24,24,24);
-    g.addColorStop(0,    'rgba(180,160,255,1)');
-    g.addColorStop(0.30, 'rgba(140,120,240,.80)');
-    g.addColorStop(0.65, 'rgba(100,80,200,.35)');
-    g.addColorStop(1,    'rgba(60,40,160,0)');
-    ctx.fillStyle = g; ctx.fillRect(0,0,48,48);
-    // Solar panel cross
-    ctx.strokeStyle = 'rgba(160,140,255,.55)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(24,10); ctx.lineTo(24,38); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(10,24); ctx.lineTo(38,24); ctx.stroke();
+    ctx.clearRect(0, 0, 32, 32);
+    ctx.strokeStyle = 'rgba(180,160,255,0.80)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(9,9);   ctx.lineTo(23,23); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(23,9);  ctx.lineTo(9,23);  ctx.stroke();
 
     this.hubbleSprite = new THREE.Sprite(new THREE.SpriteMaterial({
       map: new THREE.CanvasTexture(c),
       transparent:true, blending:THREE.AdditiveBlending, depthWrite:false
     }));
-    this.hubbleSprite.scale.set(13, 13, 1);
+    this.hubbleSprite.scale.set(9, 9, 1);
     this.hubbleSprite.userData = { type:'satellite', name:'Hubble' };
     this.hubbleSprite.visible  = false;
     Sky.scene.add(this.hubbleSprite);
@@ -252,16 +252,14 @@ const ISS = {
     if (el) { el.textContent = text; el.style.color = color; }
   },
 
-  // Hubble position fetch — tries APIs in order, falls back to TLE propagation.
-  // TLE is cached for 24 h; after that a fresh fetch is triggered automatically.
+  // Hubble TLE fetch — tries multiple sources, TLE cached 24 h.
   async _loadHubbleTLE() {
-    // If satrec is cached and fresh, just re-propagate (no network needed)
     if (this.hubbleSatrec && Date.now() - this.hubbleTLEAge < 86400000) {
       this._propagateHubble(); return;
     }
     this._hubbleSetStatus('Locating…', '#b09eff');
 
-    // 1. Try wheretheiss.at — works for some satellites beyond ISS
+    // 1. Try wheretheiss.at (live lat/lon — no TLE propagation needed)
     try {
       const res = await fetch('https://api.wheretheiss.at/v1/satellites/20580');
       if (res.ok) {
@@ -273,12 +271,25 @@ const ISS = {
       }
     } catch (_) {}
 
-    // 2. Fetch TLE from Celestrak and propagate with satellite.js
-    const tleUrls = [
-      'https://celestrak.org/satcat/records.php?CATNR=20580&FORMAT=TLE',
+    // 2. tle.ivanstanojevic.me — CORS-enabled TLE API, most reliable
+    try {
+      const res = await fetch('https://tle.ivanstanojevic.me/api/tle/20580');
+      if (res.ok) {
+        const d = await res.json();
+        if (d.line1 && d.line2) {
+          this.hubbleSatrec = satellite.twoline2satrec(d.line1.trim(), d.line2.trim());
+          this.hubbleTLEAge = Date.now();
+          this._propagateHubble();
+          return;
+        }
+      }
+    } catch (_) {}
+
+    // 3. Celestrak GP catalog (fallback)
+    for (const url of [
       'https://celestrak.org/satcat/gp.php?CATNR=20580&FORMAT=TLE',
-    ];
-    for (const url of tleUrls) {
+      'https://celestrak.org/satcat/records.php?CATNR=20580&FORMAT=TLE',
+    ]) {
       try {
         const res = await fetch(url);
         if (!res.ok) continue;
@@ -358,6 +369,85 @@ const ISS = {
     this.hubbleLabel.style.display = 'block';
     this.hubbleLabel.style.left = x + 'px';
     this.hubbleLabel.style.top  = y + 'px';
+  },
+
+  // ── James Webb Space Telescope (L2 orbit) ────────────────────────
+  _buildJWSTSprite() {
+    const c = document.createElement('canvas');
+    c.width = c.height = 32;
+    const ctx = c.getContext('2d');
+    ctx.clearRect(0, 0, 32, 32);
+    ctx.strokeStyle = 'rgba(255,215,70,0.85)';
+    ctx.lineWidth = 1.5;
+    for (let i = 0; i < 6; i++) {
+      const a1 = (i / 6) * Math.PI * 2 - Math.PI / 6;
+      const a2 = a1 + Math.PI / 3;
+      ctx.beginPath();
+      ctx.moveTo(16 + Math.cos(a1) * 11, 16 + Math.sin(a1) * 11);
+      ctx.lineTo(16 + Math.cos(a2) * 11, 16 + Math.sin(a2) * 11);
+      ctx.stroke();
+    }
+
+    this.jwstSprite = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: new THREE.CanvasTexture(c),
+      transparent: true, blending: THREE.AdditiveBlending, depthWrite: false
+    }));
+    this.jwstSprite.scale.set(9, 9, 1);
+    this.jwstSprite.userData = { type: 'satellite', name: 'JWST' };
+    this.jwstSprite.visible  = false;
+    Sky.scene.add(this.jwstSprite);
+
+    this.jwstLabel = document.createElement('div');
+    this.jwstLabel.className = 'sky-label';
+    this.jwstLabel.style.color      = 'rgba(255,215,70,.92)';
+    this.jwstLabel.style.fontWeight = '600';
+    this.jwstLabel.textContent = '🔭 JWST';
+    Sky.appDiv.appendChild(this.jwstLabel);
+  },
+
+  // JWST orbits the Sun-Earth L2 point ~1.5M km away.
+  // For sky-position purposes the L2 direction is the anti-sun direction:
+  //   jwst_alt = -sun_alt,  jwst_az = (sun_az + 180) % 360
+  _updateJWST(date) {
+    if (!this.jwstSprite) return;
+    const sunR = Astro.getBodyAltAz('Sun', date);
+    if (!sunR) return;
+    const jwstAlt = -sunR.alt;
+    const jwstAz  = (sunR.az + 180) % 360;
+    this.jwstLastAlt = jwstAlt;
+    this.jwstLastAz  = jwstAz;
+    const above = jwstAlt > -2;
+    const v = Astro.altAzToVec3(jwstAlt, jwstAz, 470);
+    this.jwstSprite.position.copy(v);
+    this.jwstSprite.userData.alt = jwstAlt;
+    this.jwstSprite.userData.az  = jwstAz;
+    this.jwstSprite.visible = above && this.visible;
+    this._jwstSetStatus(
+      above ? `▲ Above (${jwstAlt.toFixed(1)}°)` : '▼ Below horizon',
+      above ? '#ffd040' : '#6a88b0'
+    );
+    const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+    set('jwst-alt-text', jwstAlt.toFixed(1) + '°');
+    set('jwst-az-text',  jwstAz.toFixed(1)  + '°');
+  },
+
+  _jwstSetStatus(text, color) {
+    const el = document.getElementById('jwst-status-text');
+    if (el) { el.textContent = text; el.style.color = color; }
+  },
+
+  updateJWSTLabel() {
+    if (!this.jwstSprite || !this.jwstSprite.visible || !this.visible) {
+      if (this.jwstLabel) this.jwstLabel.style.display = 'none';
+      return;
+    }
+    const v = this.jwstSprite.position.clone().project(Sky.camera);
+    if (v.z > 1) { this.jwstLabel.style.display = 'none'; return; }
+    const x = ((v.x + 1) / 2) * window.innerWidth;
+    const y = ((-v.y + 1) / 2) * window.innerHeight;
+    this.jwstLabel.style.display = 'block';
+    this.jwstLabel.style.left = x + 'px';
+    this.jwstLabel.style.top  = y + 'px';
   },
 
   // ECEF → ENU → alt/az
